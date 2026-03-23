@@ -1,0 +1,400 @@
+\documentclass{article}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2026
+\PassOptionsToPackage{numbers,compress}{natbib}
+
+% The authors should use one of these tracks.
+% Before accepting by the NeurIPS conference, select one of the options below.
+% 0. "default" for submission
+\usepackage{neurips_2026}
+% the "default" option is equal to the "main" option, which is used for the Main Track with double-blind reviewing.
+% 1. "main" option is used for the Main Track
+%  \usepackage[main]{neurips_2026}
+% 2. "position" option is used for the Position Paper Track
+%  \usepackage[position]{neurips_2026}
+% 3. "eandd" option is used for the Evaluations & Datasets Track
+%  \usepackage[eandd]{neurips_2026}
+% 4. "creativeai" option is used for the Creative AI Track
+%  \usepackage[creativeai]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{wrapfig}
+\usepackage{xcolor}
+
+\title{BRIDGE-ST: Multi-Branch Encoding and Residual Representation Learning for Spatio-Temporal Forecasting}
+
+\author{%
+  Anonymous Authors \\
+  Affiliation Withheld for Double-Blind Review \\
+  \texttt{anonymous@neurips.cc}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Spatio-temporal forecasting models usually encode an observed traffic sequence as a single latent state, which makes it difficult to distinguish recurring background dynamics from short-term deviations. This limitation becomes critical when congestion, weather, or other disturbances push the current system state away from its historical baseline. We present BRIDGE-ST, a spatio-temporal forecasting framework that explicitly decomposes each input into a current-state branch, an aligned historical-baseline branch, and a residual branch. BRIDGE-ST uses shared and residual-specific encoders to separate regular patterns from transient offsets, introduces a residual--history pairing loss together with current-state reconstruction and direct orthogonality losses to coordinate the three branches, and employs a surprise-gated residual-aware dynamic graph decoder to adaptively control how much residual information should influence future prediction. Experiments on METR-LA, PEMS-BAY, PEMSD7(M), PEMS04, and PEMS08 show that BRIDGE-ST achieves the best or second-best performance in most reported settings and is especially strong at medium- and long-horizon forecasting. Qualitative analyses further indicate that the learned residual representation is structured and complementary to the historical baseline.
+\end{abstract}
+
+\section{Introduction}
+Spatio-temporal forecasting is a core problem in intelligent transportation and urban computing. Early traffic forecasting methods mainly relied on statistical extrapolation, such as Kalman filtering \citep{okutani1984kalman} and seasonal ARIMA variants \citep{williams2003seasonalarima}, which are effective in relatively regular short-term settings but struggle with nonlinear spatial interaction and regime shifts \citep{vlahogianni2004traffic}. Deep spatio-temporal models have substantially improved predictive performance by modeling graph structure, temporal dynamics, and richer context \citep{jiang2021dltraff}. Representative examples include DCRNN \citep{dcrnn2018}, STGCN \citep{stgcn2018}, Graph WaveNet \citep{graphwavenet2019}, AGCRN \citep{agcrn2020}, MTGNN \citep{mtgnn2020}, ASTGCN \citep{astgcn2019}, GMAN \citep{gman2020}, PDFormer \citep{pdformer2023}, and STAEformer \citep{staeformer2023}. However, most of these methods still encode the observed input as a single sequence, or decompose it only into generic temporal factors.
+
+This design is often sufficient when future traffic follows recurring regularities, but real traffic systems are rarely fully stationary \citep{vlahogianni2004traffic}. Accidents, weather, control interventions, and collective behavioral shifts can push the current state away from what would normally happen at the same node and time. Recent work on non-recurring regimes and distribution shift, including TESTAM \citep{testam2024}, online test-time adaptation \citep{guo2024onlinettast}, ST-SSDL \citep{stssdl2025}, and UniST \citep{unist2024}, makes this issue increasingly explicit. Yet even deviation-aware methods often use residual information only as a correction signal or an auxiliary objective, rather than assigning it an explicit semantic role relative to an aligned historical baseline.
+
+This leaves a representation gap. If recurring patterns and short-term deviations are compressed into the same latent state, the model has no clear incentive to distinguish what should be explained by regular weekly dynamics from what should be attributed to transient disturbance. Even when separate branches are introduced, their latent states may still be redundant, weakly aligned, or difficult to interpret without explicit coordination. A useful deviation-aware forecasting framework should therefore model the current state, the aligned historical baseline, and their difference jointly rather than implicitly.
+
+The difficulty is not only architectural but also semantic. A historical reference is useful only when it is aligned with the current context, and a residual signal is useful only when the model learns how that residual should be interpreted relative to the corresponding baseline rather than as an isolated error term. Without such coordination, the historical branch can degenerate into a weak auxiliary input, while the residual branch can absorb heterogeneous effects ranging from meaningful short-term disturbances to noise. This ambiguity becomes especially problematic for multi-step forecasting, where small errors in how the current deviation is encoded can propagate and distort later predictions.
+
+To address this issue, we propose BRIDGE-ST, a framework for \emph{cooperative modeling of historical baselines and current residuals}. BRIDGE-ST decomposes each sample into a current observation, an aligned historical baseline, and their residual difference. A shared encoder captures recurring spatio-temporal patterns from the current and historical branches, while a residual-specific encoder focuses on deviations that the baseline cannot explain. The latent space is coordinated by a residual--history pairing loss, a current-state reconstruction loss, and a direct orthogonality loss, and the decoder further uses a surprise gate together with a residual-aware dynamic graph to adapt residual injection to the current state. Overall, the contributions of this paper can be summarized as follows:
+
+\begin{itemize}[leftmargin=*,topsep=0pt]
+\item We reformulate spatio-temporal forecasting as cooperative modeling of a current state, an aligned historical baseline, and a residual deviation, and instantiate this view with a multi-branch representation-learning architecture that assigns each component a clear semantic role rather than treating the whole input as a single latent sequence.
+\item We propose a coordinated training mechanism that combines a residual--history pairing loss, a current-state reconstruction loss, and a direct orthogonality loss. Together, these objectives enforce event-level pairing, joint explainability, and branch specialization in the latent space.
+\item We design a surprise-gated residual-aware dynamic graph decoder that adaptively controls residual injection and spatial propagation according to how far the current traffic state departs from the aligned baseline.
+\item We provide empirical and qualitative evidence on five traffic forecasting benchmarks, showing that BRIDGE-ST is especially effective at medium- and long-horizon prediction and that its learned residual representations are structured and complementary to the historical baseline.
+\end{itemize}
+
+\section{Related Work}
+\noindent\textbf{Spatio-Temporal Traffic Forecasting.}
+Early traffic forecasting methods mainly relied on statistical extrapolation, such as Kalman filtering and seasonal ARIMA variants \citep{okutani1984kalman,williams2003seasonalarima,vlahogianni2004traffic}. These methods work reasonably well for local, short-term, and weakly non-stationary settings, but they struggle to capture complex cross-road dependencies.
+
+Modern spatio-temporal forecasting is largely built on graph-based neural architectures. DCRNN \citep{dcrnn2018} models traffic as a diffusion process on directed graphs, STGCN \citep{stgcn2018} introduces a fully convolutional spatio-temporal design, and Graph WaveNet \citep{graphwavenet2019} learns adaptive spatial dependencies on top of dilated temporal convolutions. Later work further explores adaptive graph construction and heterogeneous node behavior, as in AGCRN \citep{agcrn2020}.
+
+\paragraph{Dynamic, Adaptive, and Long-Range Modeling.}
+Recent methods increasingly emphasize dynamic topology, long-range dependency modeling, and richer context adaptation. MTGNN \citep{mtgnn2020} learns directed dependencies from data, STGODE \citep{stgode2021} models traffic evolution with continuous dynamics, and Transformer-based methods such as PDFormer \citep{pdformer2023} and STAEformer \citep{staeformer2023} improve long-range spatial-temporal reasoning through structured embeddings and delay-aware attention. TESTAM \citep{testam2024} further highlights that recurring and non-recurring traffic regimes should be handled differently.
+
+\paragraph{Deviation-Aware and Robust Forecasting.}
+Deviation-aware forecasting is beginning to receive more explicit attention. ST-SSDL \citep{stssdl2025} shows that self-supervised deviation learning is effective for spatio-temporal forecasting. Online adaptation methods \citep{guo2024onlinettast} address distribution shift at test time, and UniST \citep{unist2024} studies unified modeling across urban prediction settings. Our work is closely related to this line, but differs in one crucial aspect: we model the historical baseline and the current residual as separate but coordinated latent components during training, rather than treating deviation primarily as a post hoc correction signal.
+
+A related perspective comes from decomposition-style forecasting and reference-based prediction, where a predictable background is separated from transient variation before forecasting. BRIDGE-ST is aligned with this general intuition, but differs in making the aligned historical baseline an explicit branch and in learning the relationship between baseline and residual representations during training rather than using the reference only as an auxiliary input or a post hoc correction target.
+
+\section{Methodology}
+\subsection{Overall Architecture}
+\begin{wrapfigure}{r}{0.4\linewidth}
+  \vspace{-0.8\baselineskip}
+  \centering
+  \includegraphics[width=0.90\linewidth]{figures/semantic_representation_space.png}
+  \caption{Motivation for structured branch coordination.}
+  \label{fig:semantic-space}
+  \vspace{-0.8\baselineskip}
+\end{wrapfigure}
+
+BRIDGE-ST follows a four-stage pipeline, as illustrated in Figure~\ref{fig:semantic-space}. First, each sample is decomposed into a current-state sequence, an aligned historical-baseline sequence, and a residual sequence given by their difference. Second, a shared encoder processes the current and historical branches, while a residual-specific encoder processes the deviation branch, producing latent representations with different roles. Third, the three latent spaces are coordinated by the residual--history pairing loss, the current-state reconstruction loss, and the direct orthogonality loss. Finally, a surprise-gated residual-aware dynamic graph decoder integrates the branch representations and generates multi-step forecasts.
+
+\subsection{Problem Setup}
+Let $L$ be the observed window length, $H$ the prediction horizon, and $N$ the number of traffic sensors. For each mini-batch, we denote the current observation sequence by $\mathbf{X}_t \in \mathbb{R}^{B \times L \times N \times 1}$, the aligned historical baseline sequence by $\mathbf{X}_h \in \mathbb{R}^{B \times L \times N \times 1}$, and the future target by $\mathbf{Y} \in \mathbb{R}^{B \times H \times N \times 1}$. The aligned baseline is constructed as a recurring reference for each sensor and is intended to encode what would normally happen under matched weekly temporal conditions.
+
+Instead of forecasting directly from $\mathbf{X}_t$, BRIDGE-ST introduces an explicit residual component:
+\begin{equation}
+  \mathbf{X}_r = \mathbf{X}_t - \mathbf{X}_h.
+\end{equation}
+This decomposition separates regular background information from short-term deviations and turns forecasting into joint modeling of stable patterns and deviations.
+
+\subsection{Construction of the Aligned Historical Baseline}
+The historical baseline is intended to provide a recurring reference rather than an oracle estimate of the future. Concretely, for each node and each time step in the input window, we compute the baseline value as the historical average speed observed at the \emph{same node}, the \emph{same weekday}, and the \emph{same time of day} over past weeks only. The resulting sequence forms $\mathbf{X}_h$, so the baseline remains causal and reflects regular weekly traffic rhythms instead of future information.
+
+This construction is deliberately simple: it summarizes recurrent weekly behavior with a node-wise temporal average rather than selecting a single historical trajectory. As a result, $\mathbf{X}_h$ serves as a stable regularity anchor, while $\mathbf{X}_r = \mathbf{X}_t - \mathbf{X}_h$ captures the part of the current observation that departs from this expected weekly pattern.
+
+\subsection{Multi-Branch Encoding}
+BRIDGE-ST uses two GRU-based encoders, denoted by $E_{sh}(\cdot)$ and $E_{res}(\cdot)$, with different responsibilities. The shared encoder $E_{sh}(\cdot)$ is used for the current branch and the aligned historical branch so that both streams are modeled within a common space of recurring traffic regularities. The residual encoder $E_{res}(\cdot)$ is used only for the deviation branch so that short-term offsets can be captured without being overwhelmed by the stronger regular background signal. The resulting branch representations are
+\begin{equation}
+  \mathbf{H}_t = E_{sh}(\mathbf{X}_t), \qquad
+  \mathbf{H}_h = E_{sh}(\mathbf{X}_h), \qquad
+  \mathbf{H}_r = E_{res}(\mathbf{X}_r).
+\end{equation}
+Here, $\mathbf{H}_t$ summarizes the full current state, $\mathbf{H}_h$ captures the recurring background dynamics implied by the historical baseline, and $\mathbf{H}_r$ captures the deviation required to move from that baseline toward the actual current observation. This separation is important because the residual branch should remain sensitive to mismatch patterns, whereas the current and historical branches should share a stable notion of regular traffic evolution.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/bridge_st_framework.png}
+  \caption{Overview of BRIDGE-ST. The model decomposes each sample into current-state, historical-baseline, and residual branches, learns coordinated latent representations with shared and residual-specific encoders, regularizes the latent space through pairing, reconstruction, and orthogonality constraints, and uses a surprise-gated residual-aware dynamic graph decoder for multi-step forecasting.}
+  \label{fig:bridge-st-framework}
+\end{figure*}
+
+\subsection{Surprise-Gated Residual-Aware Decoding}
+Residual information is not equally useful for all samples. When the current observation closely matches its historical baseline, heavy reliance on $\mathbf{H}_r$ may inject noise. When the deviation is large, residual information becomes critical. The decoder should therefore modulate residual injection according to how surprising the current state is relative to its aligned baseline. We therefore define a surprise gate
+\begin{equation}
+  \mathbf{G} = \sigma\!\left(W_g(\mathbf{H}_t - \mathbf{H}_h) + b_g\right),
+\end{equation}
+and modulate the residual representation as
+\begin{equation}
+  \widetilde{\mathbf{H}}_r = \mathbf{G} \odot \mathbf{H}_r.
+\end{equation}
+We use a GCRU-based decoder to generate future traffic states. The decoder hidden state is initialized by
+\begin{equation}
+  \mathbf{S}^{(0)} = \left[ \mathbf{H}_t \,;\, \mathbf{H}_h \,;\, \widetilde{\mathbf{H}}_r \right].
+\end{equation}
+To capture sample-dependent spatial propagation, we construct a dynamic support graph from the latent states:
+\begin{equation}
+  \mathbf{E}_{dyn} = f_{dyn}\!\left(\left[\mathbf{H}_t \,;\, \mathbf{H}_h \,;\, \widetilde{\mathbf{H}}_r\right]\right), \qquad
+  \mathbf{A}_{dyn} = \operatorname{softmax}\!\left(\operatorname{ReLU}\!\left(\mathbf{E}_{sup}\mathbf{E}_{sup}^{\top}\right)\right),
+\end{equation}
+where $\mathbf{E}_{sup} = [\mathbf{E}_{dyn} \,;\, \mathbf{E}^{(b)}_{dec}]$. At future step $\tau$, the decoder input is
+\begin{equation}
+  \mathbf{U}^{(\tau)} = \left[ W_{in}\mathbf{g}_{\tau-1} \,;\, \mathbf{E}^{(\tau)}_{tod} \,;\, \mathbf{E}_{node} \right].
+\end{equation}
+The hidden state is then updated by a GCRU cell:
+\begin{align}
+  \mathbf{r}^{(\tau)} &= \sigma\!\left(\left[\mathbf{U}^{(\tau)} \,;\, \mathbf{S}^{(\tau-1)}\right] \star_{\mathbf{A}_{dyn}} W_r + b_r\right), \\
+  \mathbf{u}^{(\tau)} &= \sigma\!\left(\left[\mathbf{U}^{(\tau)} \,;\, \mathbf{S}^{(\tau-1)}\right] \star_{\mathbf{A}_{dyn}} W_u + b_u\right), \\
+  \mathbf{c}^{(\tau)} &= \tanh\!\left(\left[\mathbf{U}^{(\tau)} \,;\, \mathbf{r}^{(\tau)} \odot \mathbf{S}^{(\tau-1)}\right] \star_{\mathbf{A}_{dyn}} W_c + b_c\right), \\
+  \mathbf{S}^{(\tau)} &= \mathbf{u}^{(\tau)} \odot \mathbf{S}^{(\tau-1)} + \left(1-\mathbf{u}^{(\tau)}\right) \odot \mathbf{c}^{(\tau)}, \\
+  \hat{\mathbf{Y}}^{(\tau)} &= W_o\mathbf{S}^{(\tau)} + b_o.
+\end{align}
+Here, $\mathbf{g}_{\tau-1}$ is the previous ground-truth or generated input, $\mathbf{E}^{(\tau)}_{tod}$ and $\mathbf{E}_{node}$ are time-of-day and node embeddings, and $\star_{\mathbf{A}_{dyn}}$ denotes graph convolution under the dynamic support $\mathbf{A}_{dyn}$. In this way, the decoder itself remains a standard GCRU backbone, while the proposed modifications enter through surprise-gated residual injection and dynamic graph construction.
+
+\subsection{Cooperative Objectives}
+\paragraph{Residual--History Pairing Loss.}
+Separating the historical and residual branches in parameter space is not enough; their latent states must also form meaningful event-level correspondences. Let $\bar{\mathbf{H}}_h,\bar{\mathbf{H}}_r \in \mathbb{R}^{M \times D}$ denote the flattened node-level representations with $M = BN$. We first evaluate pairwise relations in the original latent space by measuring history similarity and residual distance:
+\begin{equation}
+  s^{h}_{ij} = \operatorname{sim}\!\left(\operatorname{sg}(\bar{\mathbf{H}}_{h,i}), \operatorname{sg}(\bar{\mathbf{H}}_{h,j})\right), \qquad
+  d^{r}_{ij} = \left\| \bar{\mathbf{H}}_{r,i} - \bar{\mathbf{H}}_{r,j} \right\|_2.
+\end{equation}
+Here, $\operatorname{sim}(\cdot,\cdot)$ denotes cosine similarity and $\operatorname{sg}(\cdot)$ denotes the stop-gradient operator, which keeps the historical branch as a stable reference while sample relations are being determined.
+Based on these two quantities, we regard samples with similar history and similar residuals as positives, and samples with similar history but clearly different residuals as hard negatives:
+\begin{equation}
+  \mathcal{P}(i) = \{j \mid s^h_{ij} > \gamma_h,\ d^r_{ij} < \delta_r\} \cup \{i\}, \qquad
+  \mathcal{N}_{hard}(i) = \{j \mid s^h_{ij} > \gamma_h,\ d^r_{ij} \ge \delta_r\}.
+\end{equation}
+All remaining samples are treated as regular negatives, i.e., $\mathcal{N}_{reg}(i) = \{j \mid j \notin \mathcal{P}(i),\ j \notin \mathcal{N}_{hard}(i)\}$. We then map the two branches into a contrastive space:
+\begin{equation}
+  \mathbf{Z}_h = \operatorname{normalize}\!\left(P_h(\operatorname{sg}(\bar{\mathbf{H}}_h))\right), \qquad
+  \mathbf{Z}_r = \operatorname{normalize}\!\left(P_r(\bar{\mathbf{H}}_r)\right),
+\end{equation}
+where $P_h(\cdot)$ and $P_r(\cdot)$ are lightweight projection heads and the cross-branch similarity is defined as $S_{ij} = \mathbf{Z}_{h,i}^{\top}\mathbf{Z}_{r,j}$. For hard negatives, we use a weight
+\begin{equation}
+  w^{-}_{ij}
+  =
+  \mathbb{I}(s^{h}_{ij} > \gamma_h)
+  \cdot
+  \mathbb{I}(d^{r}_{ij} \ge \delta_r)
+  \cdot
+  s^{h}_{ij}\sigma\!\left(\alpha(d^{r}_{ij} - \delta_r)\right),
+\end{equation}
+where $\mathbb{I}(\cdot)$ is the indicator function and $\alpha$ controls how quickly the hard-negative weight increases once the residual distance exceeds the threshold. To simplify notation, let
+\begin{equation}
+  A_i = \sum_{p \in \mathcal{P}(i)} \exp \left( S_{ip} / \tau \right), \qquad
+  B_i = \sum_{n \in \mathcal{N}_{hard}(i)} w^{-}_{in}\exp \left( S_{in} / \tau \right)
+      + \sum_{n \in \mathcal{N}_{reg}(i)} \exp \left( S_{in} / \tau \right).
+\end{equation}
+\begin{equation}
+  \mathcal{L}_{pair}
+  =
+  -\frac{1}{M}\sum_{i=1}^{M}\log \frac{A_i}{A_i + B_i}.
+\end{equation}
+This loss encourages event-aligned residual--history pairing while avoiding overly aggressive repulsion between semantically similar samples.
+
+Its role is not simply to pull two branches closer. Instead, it specifies which residual pattern should be aligned with which historical baseline. This matters because different samples can share similar recurring context while still reflecting different short-term deviations, whereas other samples can be semantically close even if they are not the exact diagonal pair in a mini-batch. The residual--history pairing loss therefore suppresses false negatives, emphasizes conditionally informative negatives, and turns the historical branch into a stable reference for interpreting residual patterns.
+
+\paragraph{Reconstruction and Orthogonality.}
+We further require the historical and residual branches to jointly explain the current state. We first define
+\begin{equation}
+  \hat{\mathbf{H}}_t = f_{rec}\!\left([\mathbf{H}_h \,;\, \mathbf{H}_r]\right),
+\end{equation}
+and then impose the current-state reconstruction loss
+\begin{equation}
+  \mathcal{L}_{rec} = \left\| \hat{\mathbf{H}}_t - \operatorname{sg}(\mathbf{H}_t) \right\|_2^2.
+\end{equation}
+where $f_{rec}(\cdot)$ is a learnable reconstruction mapping. To reduce redundancy, we impose the direct orthogonality loss on aligned history and residual vectors:
+\begin{equation}
+  \mathcal{L}_{orth}
+  =
+  \frac{1}{M}\sum_{i=1}^{M}
+  \cos^2\!\left(\operatorname{sg}(\tilde{\mathbf{h}}_{h}^{(i)}), \tilde{\mathbf{h}}_{r}^{(i)}\right).
+\end{equation}
+This explicitly pushes the residual branch away from re-encoding the same directional information as the historical baseline.
+
+These two objectives operate at different semantic levels. The current-state reconstruction loss enforces \emph{joint explainability}: historical and residual representations should combine into a faithful explanation of the current state. The direct orthogonality loss enforces \emph{functional specialization}: the residual branch should not merely duplicate what the historical branch already explains well. Together with the residual--history pairing loss, these objectives yield a latent geometry in which the three branches are aligned, complementary, and interpretable.
+
+\paragraph{Overall Objective.}
+The full training objective is
+\begin{equation}
+  \mathcal{L}
+  =
+  \mathcal{L}_{pred}
+  + \lambda_{pair}\mathcal{L}_{pair}
+  + \lambda_{rec}\mathcal{L}_{rec}
+  + \lambda_{orth}\mathcal{L}_{orth},
+\end{equation}
+where $\mathcal{L}_{pred}$ is the masked MAE forecasting loss and the $\lambda$ terms balance the auxiliary objectives.
+
+\section{Experiments}
+\subsection{Datasets, Baselines, and Settings}
+We evaluate BRIDGE-ST on five traffic forecasting benchmarks: METR-LA, PEMS-BAY, PEMSD7(M), PEMS04, and PEMS08. All datasets are collected from road sensors with a 5-minute sampling interval, but they differ substantially in network scale and traffic complexity. Following standard settings, we use 12 historical steps to predict the next 12 steps.
+
+\begin{table}[t]
+  \centering
+  \caption{Benchmark datasets and forecasting protocol.}
+  \label{tab:datasets}
+  \footnotesize
+  \setlength{\tabcolsep}{5.5pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{lccccc}
+    \toprule
+    Dataset & Nodes & Interval & Input & Horizon & Reporting \\
+    \midrule
+    METR-LA   & 207 & 5 min & 12 & 12 & Step 3 / 6 / 12 \\
+    PEMS-BAY  & 325 & 5 min & 12 & 12 & Step 3 / 6 / 12 \\
+    PEMSD7(M) & 228 & 5 min & 12 & 12 & Step 3 / 6 / 12 \\
+    PEMS04    & 307 & 5 min & 12 & 12 & Average \\
+    PEMS08    & 170 & 5 min & 12 & 12 & Average \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We compare BRIDGE-ST against 13 representative baselines, including a historical baseline (HI), a recurrent baseline (GRU), graph-convolutional models such as STGCN, DCRNN, Graph WaveNet, MTGNN, AGCRN, and GTS, as well as several stronger recent baselines such as STNorm, STID, ST-WA, MegaCRN, and STDN. We report MAE, RMSE, and MAPE. For METR-LA, PEMS-BAY, and PEMSD7(M), we follow prior work and report 15, 30, and 60 minute horizons. For PEMS04 and PEMS08, we report dataset-wide average metrics. The current comparison table focuses on baselines that have already been aligned with the present experimental protocol; additional recent baselines discussed in the introduction, including PDFormer, STAEformer, and TESTAM, are part of the ongoing experimental completion and will be incorporated once the unified reruns are finished.
+
+\subsection{Implementation Details}
+The current experimental setup fixes the benchmark protocol already summarized in Table~\ref{tab:datasets}: all models receive 12 historical steps as input, predict the next 12 steps, and are evaluated with MAE, RMSE, and MAPE under the dataset-specific reporting horizon. BRIDGE-ST is trained end-to-end with the same prediction objective used by the forecasting decoder, while the three auxiliary losses are applied only during training to shape the latent space.
+
+Because the full experimental campaign is still being completed, this draft reports only the protocol choices that are already fixed and visible in the current manuscript. Final optimizer settings, repeat statistics, and the complete unified reruns of all strong baselines will be added together with the remaining unfinished experiments. We therefore treat the present experimental section as a stable benchmark scaffold plus the main results that are already available, rather than as the final exhaustive experimental report.
+
+\subsection{Main Results}
+Table~\ref{tab:main-results} summarizes the forecasting results. BRIDGE-ST achieves the best or second-best result in most settings. The gains are especially clear on longer horizons, where modeling deviations relative to a historical baseline becomes more important. On METR-LA, BRIDGE-ST delivers the strongest MAE and MAPE at 30 and 60 minutes, and it also improves long-horizon RMSE. On PEMS-BAY and PEMSD7(M), the model remains consistently competitive across all horizons. On PEMS04 and PEMS08, BRIDGE-ST obtains the best MAE and RMSE, while maintaining highly competitive MAPE.
+
+\begin{table*}[t]
+  \centering
+  \caption{Forecasting performance on METR-LA, PEMS-BAY, PEMSD7(M), PEMS04, and PEMS08. Bold indicates the best result in each row and underlining indicates the second best.}
+  \label{tab:main-results}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \renewcommand{\arraystretch}{1.05}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{*{17}{c}}
+    \toprule
+    \multicolumn{2}{c}{Dataset} & Metric & HI & GRU & STGCN & DCRNN & GWNet & MTGNN & AGCRN & GTS & STNorm & STID & ST-WA & MegaCRN & STDN & BRIDGE-ST \\
+    \midrule
+    \multirow{9}{*}{\rotatebox{90}{METR-LA}}
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 3\\15 min\end{tabular}}
+      & MAE  & 6.80 & 3.07 & 2.75 & 2.67 & 2.69 & 2.69 & 2.85 & 2.75 & 2.81 & 2.82 & 2.89 & 2.62 & \underline{2.83} & \textbf{2.61} \\
+      &  & RMSE & 14.21 & 6.09 & 5.29 & 5.16 & 5.15 & 5.16 & 5.53 & 5.27 & 5.57 & 5.53 & 5.62 & \underline{5.04} & 5.84 & 5.06 \\
+      &  & MAPE & 16.72\% & 8.14\% & 7.10\% & 6.86\% & 6.99\% & 6.89\% & 7.63\% & 7.12\% & 7.40\% & 7.75\% & 7.66\% & \underline{6.68\%} & 7.78\% & \textbf{6.64\%} \\
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 6\\30 min\end{tabular}}
+      & MAE  & 6.80 & 3.77 & 3.15 & 3.12 & 3.08 & 3.05 & 3.20 & 3.14 & 3.18 & 3.19 & 3.25 & \underline{3.01} & 3.21 & \textbf{2.99} \\
+      &  & RMSE & 14.21 & 7.69 & 6.35 & 6.27 & 6.20 & 6.13 & 6.52 & 6.33 & 6.59 & 6.57 & 6.61 & 6.13 & 6.92 & \textbf{6.08} \\
+      &  & MAPE & 16.72\% & 10.71\% & 8.62\% & 8.42\% & 8.47\% & 8.16\% & 9.00\% & 8.62\% & 8.47\% & 9.39\% & 9.22\% & \underline{8.18\%} & 9.40\% & \textbf{7.87\%} \\
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 12\\60 min\end{tabular}}
+      & MAE  & 6.80 & 4.88 & 3.60 & 3.54 & 3.51 & \underline{3.47} & 3.59 & 3.59 & 3.57 & 3.55 & 3.68 & 3.48 & 3.57 & \textbf{3.35} \\
+      &  & RMSE & 14.21 & 9.75 & 7.43 & 7.47 & 7.28 & \underline{7.21} & 7.45 & 7.44 & 7.51 & 7.55 & 7.59 & 7.31 & 7.80 & \textbf{7.04} \\
+      &  & MAPE & 16.71\% & 14.91\% & 10.35\% & 10.32\% & 9.96\% & \underline{9.70\%} & 10.47\% & 10.25\% & 10.24\% & 10.95\% & 10.78\% & 9.98\% & 10.98\% & \textbf{9.24\%} \\
+    \midrule
+    \multirow{9}{*}{\rotatebox{90}{PEMS-BAY}}
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 3\\15 min\end{tabular}}
+      & MAE  & 3.05 & 1.44 & 1.36 & 1.31 & 1.30 & 1.33 & 1.35 & 1.37 & 1.33 & 1.31 & 1.37 & \underline{1.28} & 1.36 & \textbf{1.27} \\
+      &  & RMSE & 7.03 & 3.15 & 2.88 & 2.76 & 2.73 & 2.80 & 2.88 & 2.92 & 2.82 & 2.79 & 2.88 & \underline{2.71} & 2.96 & \textbf{2.67} \\
+      &  & MAPE & 6.85\% & 3.01\% & 2.86\% & 2.73\% & 2.71\% & 2.81\% & 2.91\% & 2.85\% & 2.76\% & 2.78\% & 2.86\% & 2.67\% & 2.91\% & \textbf{2.62\%} \\
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 6\\30 min\end{tabular}}
+      & MAE  & 3.05 & 1.97 & 1.70 & 1.65 & 1.63 & 1.66 & 1.67 & 1.72 & 1.65 & 1.64 & 1.70 & 1.60 & \underline{1.69} & \textbf{1.57} \\
+      &  & RMSE & 7.03 & 4.60 & 3.84 & 3.75 & 3.73 & 3.77 & 3.82 & 3.86 & 3.77 & 3.73 & 3.81 & 3.68 & 3.94 & \textbf{3.57} \\
+      &  & MAPE & 6.84\% & 4.45\% & 3.79\% & 3.71\% & 3.73\% & 3.75\% & 3.81\% & 3.88\% & 3.66\% & 3.73\% & 3.81\% & 3.59\% & 3.81\% & \textbf{3.43\%} \\
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 12\\60 min\end{tabular}}
+      & MAE  & 3.05 & 2.70 & 2.02 & 1.97 & 1.99 & 1.95 & 1.94 & 2.06 & 1.92 & 1.91 & 2.00 & \underline{1.89} & 1.92 & \textbf{1.84} \\
+      &  & RMSE & 7.01 & 6.28 & 4.63 & 4.60 & 4.60 & 4.50 & 4.50 & 4.60 & 4.45 & \underline{4.42} & 4.52 & 4.45 & 4.58 & \textbf{4.27} \\
+      &  & MAPE & 6.83\% & 6.72\% & 4.72\% & 4.68\% & 4.71\% & 4.62\% & 4.55\% & 4.88\% & 4.46\% & 4.55\% & 4.63\% & 4.48\% & 4.54\% & \textbf{4.19\%} \\
+    \midrule
+    \multirow{9}{*}{\rotatebox{90}{PEMSD7(M)}}
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 3\\15 min\end{tabular}}
+      & MAE  & 5.01 & 2.32 & 2.19 & 2.24 & 2.13 & 2.15 & 2.23 & 2.32 & 2.14 & 2.11 & 2.20 & \underline{2.05} & 2.17 & \textbf{2.02} \\
+      &  & RMSE & 9.58 & 4.43 & 4.14 & 4.31 & 4.03 & 4.10 & 4.17 & 4.27 & 4.08 & 4.00 & 4.17 & \underline{3.88} & 4.17 & \textbf{3.84} \\
+      &  & MAPE & 12.31\% & 5.40\% & 5.19\% & 5.18\% & 5.06\% & 5.05\% & 5.36\% & 5.42\% & 5.11\% & 5.07\% & 5.28\% & \underline{4.75\%} & 5.32\% & \textbf{4.73\%} \\
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 6\\30 min\end{tabular}}
+      & MAE  & 5.02 & 3.26 & 2.76 & 3.09 & 2.74 & 2.78 & 2.87 & 3.16 & 2.73 & 2.68 & 2.77 & \underline{2.67} & 2.76 & \textbf{2.57} \\
+      &  & RMSE & 9.58 & 6.43 & 5.50 & 6.17 & 5.42 & 5.62 & 5.69 & 5.96 & 5.55 & 5.39 & 5.50 & \underline{5.34} & 5.61 & \textbf{5.20} \\
+      &  & MAPE & 12.31\% & 8.02\% & 6.89\% & 7.54\% & 6.95\% & 6.77\% & 7.26\% & 7.81\% & 6.88\% & 6.83\% & 6.94\% & \underline{6.59\%} & 7.10\% & \textbf{6.40\%} \\
+      & \multirow{3}{*}{\begin{tabular}{@{}c@{}}Step 12\\60 min\end{tabular}}
+      & MAE  & 5.02 & 4.62 & 3.30 & 4.31 & 3.33 & 3.33 & 3.45 & 4.28 & 3.22 & \underline{3.19} & 3.30 & 3.27 & 3.26 & \textbf{3.08} \\
+      &  & RMSE & 9.59 & 8.87 & 6.63 & 8.53 & 6.59 & 6.68 & 6.93 & 8.03 & 6.60 & \underline{6.50} & 6.56 & 6.68 & 6.65 & \textbf{6.35} \\
+      &  & MAPE & 12.32\% & 12.22\% & 8.54\% & 11.10\% & 8.74\% & \underline{8.35\%} & 9.02\% & 11.42\% & 8.36\% & 8.48\% & 8.40\% & 8.50\% & 8.65\% & \textbf{7.97\%} \\
+    \midrule
+    \multirow{3}{*}{\rotatebox{90}{PEMS04}}
+      & \multirow{3}{*}{Average} & MAE  & 42.35 & 25.55 & 19.57 & 19.63 & 18.53 & 19.17 & 19.38 & 20.96 & 18.96 & \underline{18.38} & 19.06 & 18.69 & 18.40 & \textbf{17.98} \\
+      &  & RMSE & 61.66 & 39.71 & 31.38 & 31.26 & \underline{29.92} & 31.70 & 31.25 & 32.95 & 30.98 & 29.95 & 31.02 & 30.54 & 30.22 & \textbf{29.49} \\
+      &  & MAPE & 29.92\% & 17.35\% & 13.44\% & 13.59\% & 12.89\% & 13.37\% & 13.40\% & 14.66\% & 12.69\% & \textbf{12.04\%} & 12.52\% & 12.71\% & 12.50\% & 12.17\% \\
+    \midrule
+    \multirow{3}{*}{\rotatebox{90}{PEMS08}}
+      & \multirow{3}{*}{Average}
+      & MAE  & 34.66 & 19.36 & 16.08 & 15.22 & 14.40 & 15.18 & 15.32 & 16.49 & 15.41 & \underline{14.21} & 15.41 & 14.83 & 14.25 & \textbf{14.07} \\
+      &  & RMSE & 50.45 & 31.20 & 25.39 & 24.17 & 23.39 & 24.24 & 24.41 & 26.08 & 24.77 & \underline{23.28} & 24.62 & 23.92 & 24.39 & \textbf{23.18} \\
+      &  & MAPE & 21.63\% & 12.43\% & 10.60\% & 10.21\% & \underline{9.21\%} & 10.20\% & 10.03\% & 10.54\% & 9.76\% & 9.27\% & 9.94\% & 9.64\% & 10.67\% & \textbf{9.13\%} \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\subsection{Qualitative Representation Analysis}
+The full quantitative ablation study is still being completed and is therefore not reported in this draft. The current section focuses on the qualitative evidence that is already available from the learned representation space and the decoder behavior. These analyses do not replace the missing ablation tables, but they help illustrate whether the intended roles of the historical, residual, and current-state branches are reflected in the learned model.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.82\linewidth]{figures/ht_pca_pair_lines.pdf}
+  \caption{PCA visualization on METR-LA for the true current-state representation $\mathbf{H}_t$ and the reconstruction $\hat{\mathbf{H}}_t$ obtained from $\mathbf{H}_h$ and $\mathbf{H}_r$. Short pairwise links indicate that historical and residual representations jointly recover the current state well.}
+  \label{fig:ht-rec}
+\end{figure}
+
+Figure~\ref{fig:ht-rec} provides one representative qualitative result. The reconstructed current-state representation remains close to the true current-state representation in the latent space, which is consistent with the intended role of the current-state reconstruction loss: the historical branch provides a regular background reference, the residual branch contributes complementary deviation information, and the two branches together recover the observed state more faithfully than either branch alone.
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/z_pair_pca.pdf}
+    \caption{PCA visualization of projected historical and residual representations. Most paired samples remain locally aligned, indicating that the residual--history pairing loss establishes meaningful cross-branch correspondence rather than only global clustering.}
+    \label{fig:z-pair-pca}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/z_pair_rank_hist_en.pdf}
+    \caption{Histogram of true-pair retrieval ranks on METR-LA. Correct residual--history pairs are concentrated near the top of the ranking list, showing that the residual--history pairing loss improves discriminative pairing quality.}
+    \label{fig:z-pair-rank}
+  \end{minipage}
+\end{figure*}
+
+Figures~\ref{fig:z-pair-pca} and \ref{fig:z-pair-rank} directly probe the pairing mechanism. The PCA projection shows that paired historical and residual states remain close in the learned contrastive space, while the retrieval-rank histogram shows that true pairs tend to receive top similarity scores. Taken together, these qualitative results are consistent with the intended effect of the residual--history pairing loss: it encourages event-level matching between residual dynamics and the historical context to which they belong.
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/xr_gate_relation_left_v1_filtered_v2.pdf}
+    \caption{Relationship between residual magnitude, gate response, and gated residual strength. Gate activation increases with the deviation between the current observation and its historical baseline.}
+    \label{fig:gate-left}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/gate_case_overview.pdf}
+    \caption{Representative low-deviation and high-deviation cases. The decoder gives substantially stronger residual pass-through when the current traffic pattern departs more clearly from the aligned baseline.}
+    \label{fig:gate-right}
+  \end{minipage}
+\end{figure*}
+
+The gate visualization in Figures~\ref{fig:gate-left} and \ref{fig:gate-right} illustrates how the decoder reacts to different deviation levels. The gate is not uniformly high across samples. Instead, it increases when the current observation departs more clearly from its aligned baseline, which is consistent with the intended role of the surprise gate: to rely more heavily on the residual branch when the recurring baseline alone becomes less sufficient for describing the current traffic state.
+
+\section{Conclusion}
+We presented BRIDGE-ST, a spatio-temporal forecasting framework built around explicit cooperation between aligned historical baselines and current residual deviations. The method combines multi-branch encoding, semantic pairing, reconstruction, orthogonality regularization, and a surprise-gated residual-aware dynamic graph decoder. The current results indicate that this formulation is competitive on five traffic forecasting benchmarks and that the learned representations are consistent with the intended separation between recurring background patterns and deviations relative to the aligned baseline.
+
+At the same time, the present draft still has clear boundaries. The method depends on the quality of aligned baseline construction, and the experimental section is not yet complete: additional strong-baseline reruns, full module-wise ablations, and finalized training-detail tables are still being prepared. These missing pieces are important for a full assessment of fairness, robustness, and efficiency, and they will be incorporated in the completed version.
+
+A natural next step is to validate the framework on even larger road networks and to extend the residual-anchored formulation to other spatio-temporal domains beyond traffic forecasting.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\newpage
+\input{checklist.tex}
+
+\end{document}

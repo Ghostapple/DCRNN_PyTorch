@@ -1,0 +1,143 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bai et~al.(2020)Bai, Yao, Li, Wang, and Wang]{agcrn2020}
+Lei Bai, Lina Yao, Can Li, Xianzhi Wang, and Can Wang.
+\newblock Adaptive graph convolutional recurrent network for traffic
+  forecasting.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~33, pages 17804--17815, 2020.
+
+\bibitem[Fang et~al.(2021)Fang, Long, Song, and Xie]{stgode2021}
+Zheng Fang, Qingqing Long, Guojie Song, and Kunqing Xie.
+\newblock Spatial-temporal graph ode networks for traffic flow forecasting.
+\newblock In \emph{Proceedings of the 27th ACM SIGKDD Conference on Knowledge
+  Discovery \& Data Mining}, pages 364--373, 2021.
+\newblock \doi{10.1145/3447548.3467430}.
+
+\bibitem[Gao et~al.(2025)Gao, Dong, Yong, Fukushima, Taura, and
+  Jiang]{stssdl2025}
+Haotian Gao, Zheng Dong, Jiawei Yong, Shintaro Fukushima, Kenjiro Taura, and
+  Renhe Jiang.
+\newblock How different from the past? spatio-temporal time series forecasting
+  with self-supervised deviation learning.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2025.
+\newblock NeurIPS 2025.
+
+\bibitem[Guo et~al.(2024)Guo, Jin, Li, Bai, and Zhang]{guo2024onlinettast}
+Pengxin Guo, Pengrong Jin, Ziyue Li, Lei Bai, and Yu~Zhang.
+\newblock Online test-time adaptation of spatial-temporal traffic flow
+  forecasting, 2024.
+\newblock URL \url{https://arxiv.org/abs/2401.04148}.
+
+\bibitem[Guo et~al.(2019)Guo, Lin, Feng, Song, and Wan]{astgcn2019}
+Shengnan Guo, Youfang Lin, Ning Feng, Chao Song, and Huaiyu Wan.
+\newblock Attention based spatial-temporal graph convolutional networks for
+  traffic flow forecasting.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~33, pages 922--929, 2019.
+\newblock \doi{10.1609/aaai.v33i01.3301922}.
+
+\bibitem[Jiang et~al.(2023)Jiang, Han, Zhao, and Wang]{pdformer2023}
+Jiawei Jiang, Chengkai Han, Wayne~Xin Zhao, and Jingyuan Wang.
+\newblock Pdformer: Propagation delay-aware dynamic long-range transformer for
+  traffic flow prediction.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~37, pages 4365--4373, 2023.
+\newblock \doi{10.1609/aaai.v37i4.25546}.
+
+\bibitem[Jiang et~al.(2021)Jiang, Yin, Wang, Wang, Deng, Liu, Cai, Deng, Song,
+  and Shibasaki]{jiang2021dltraff}
+Renhe Jiang, Du~Yin, Zhaonan Wang, Yizhuo Wang, Jiewen Deng, Hangchen Liu,
+  Zekun Cai, Jinliang Deng, Xuan Song, and Ryosuke Shibasaki.
+\newblock Dl-traff: Survey and benchmark of deep learning models for urban
+  traffic prediction.
+\newblock In \emph{Proceedings of the 30th ACM International Conference on
+  Information and Knowledge Management}, pages 4515--4525, 2021.
+
+\bibitem[Lee et~al.(2024)Lee, Jin, Park, Park, and Kim]{testam2024}
+Hyunwook Lee, Tae-Young Jin, Hyoungnyoun Park, Seonwoo Park, and Sungzoon Kim.
+\newblock Testam: A time-enhanced spatio-temporal attention model with mixture
+  of experts.
+\newblock In \emph{International Conference on Learning Representations}, 2024.
+
+\bibitem[Li et~al.(2018)Li, Yu, Shahabi, and Liu]{dcrnn2018}
+Yaguang Li, Rose Yu, Cyrus Shahabi, and Yan Liu.
+\newblock Diffusion convolutional recurrent neural network: Data-driven traffic
+  forecasting.
+\newblock In \emph{International Conference on Learning Representations}, 2018.
+
+\bibitem[Liu et~al.(2023)Liu, Dong, Jiang, Deng, Deng, Chen, and
+  Song]{staeformer2023}
+Hangchen Liu, Zheng Dong, Renhe Jiang, Jiewen Deng, Jinliang Deng, Quanjun
+  Chen, and Xuan Song.
+\newblock Spatio-temporal adaptive embedding makes vanilla transformer sota for
+  traffic forecasting.
+\newblock In \emph{Proceedings of the 32nd ACM International Conference on
+  Information and Knowledge Management}, pages 4125--4129, 2023.
+
+\bibitem[Okutani and Stephanedes(1984)]{okutani1984kalman}
+Iwao Okutani and Yorgos~J. Stephanedes.
+\newblock Dynamic prediction of traffic volume through kalman filtering theory.
+\newblock \emph{Transportation Research Part B: Methodological}, 18\penalty0
+  (1):\penalty0 1--11, 1984.
+\newblock \doi{10.1016/0191-2615(84)90002-X}.
+
+\bibitem[Vlahogianni et~al.(2004)Vlahogianni, Golias, and
+  Karlaftis]{vlahogianni2004traffic}
+Eleni~I. Vlahogianni, John~C. Golias, and Matthew~G. Karlaftis.
+\newblock Short-term traffic forecasting: Overview of objectives and methods.
+\newblock \emph{Transport Reviews}, 24\penalty0 (5):\penalty0 533--557, 2004.
+\newblock \doi{10.1080/0144164042000195072}.
+
+\bibitem[Williams and Hoel(2003)]{williams2003seasonalarima}
+Billy~M. Williams and Lester~A. Hoel.
+\newblock Modeling and forecasting vehicular traffic flow as a seasonal arima
+  process: Theoretical basis and empirical results.
+\newblock \emph{Journal of Transportation Engineering}, 129\penalty0
+  (6):\penalty0 664--672, 2003.
+\newblock \doi{10.1061/(ASCE)0733-947X(2003)129:6(664)}.
+
+\bibitem[Wu et~al.(2019)Wu, Pan, Long, Jiang, and Zhang]{graphwavenet2019}
+Zonghan Wu, Shirui Pan, Guodong Long, Jing Jiang, and Chengqi Zhang.
+\newblock Graph wavenet for deep spatial-temporal graph modeling.
+\newblock In \emph{Proceedings of the Twenty-Eighth International Joint
+  Conference on Artificial Intelligence}, pages 1907--1913, 2019.
+\newblock \doi{10.24963/ijcai.2019/264}.
+
+\bibitem[Wu et~al.(2020)Wu, Pan, Long, Jiang, Chang, and Zhang]{mtgnn2020}
+Zonghan Wu, Shirui Pan, Guodong Long, Jing Jiang, Xiaojun Chang, and Chengqi
+  Zhang.
+\newblock Connecting the dots: Multivariate time series forecasting with graph
+  neural networks.
+\newblock In \emph{Proceedings of the 26th ACM SIGKDD Conference on Knowledge
+  Discovery \& Data Mining}, pages 753--763, 2020.
+
+\bibitem[Yu et~al.(2018)Yu, Yin, and Zhu]{stgcn2018}
+Bing Yu, Haoteng Yin, and Zhanxing Zhu.
+\newblock Spatio-temporal graph convolutional networks: A deep learning
+  framework for traffic forecasting.
+\newblock In \emph{Proceedings of the Twenty-Seventh International Joint
+  Conference on Artificial Intelligence}, pages 3634--3640, 2018.
+\newblock \doi{10.24963/ijcai.2018/505}.
+
+\bibitem[Yuan et~al.(2024)Yuan, Ding, Feng, Jin, and Li]{unist2024}
+Yuan Yuan, Jingtao Ding, Jie Feng, Depeng Jin, and Yong Li.
+\newblock Unist: A prompt-empowered universal model for urban spatio-temporal
+  prediction.
+\newblock In \emph{Proceedings of the 30th ACM SIGKDD Conference on Knowledge
+  Discovery and Data Mining}, 2024.
+\newblock \doi{10.1145/3637528.3671662}.
+
+\bibitem[Zheng et~al.(2020)Zheng, Fan, Wang, and Qi]{gman2020}
+Chuanpan Zheng, Xiaoliang Fan, Cheng Wang, and Jianzhong Qi.
+\newblock Gman: A graph multi-attention network for traffic prediction.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~34, pages 1234--1241, 2020.
+\newblock \doi{10.1609/aaai.v34i01.5477}.
+
+\end{thebibliography}

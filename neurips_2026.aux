@@ -1,0 +1,94 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{okutani1984kalman}
+\citation{williams2003seasonalarima}
+\citation{vlahogianni2004traffic}
+\citation{jiang2021dltraff}
+\citation{dcrnn2018}
+\citation{stgcn2018}
+\citation{graphwavenet2019}
+\citation{agcrn2020}
+\citation{mtgnn2020}
+\citation{astgcn2019}
+\citation{gman2020}
+\citation{pdformer2023}
+\citation{staeformer2023}
+\citation{vlahogianni2004traffic}
+\citation{testam2024}
+\citation{guo2024onlinettast}
+\citation{stssdl2025}
+\citation{unist2024}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\citation{okutani1984kalman,williams2003seasonalarima,vlahogianni2004traffic}
+\citation{dcrnn2018}
+\citation{stgcn2018}
+\citation{graphwavenet2019}
+\citation{agcrn2020}
+\citation{mtgnn2020}
+\citation{stgode2021}
+\citation{pdformer2023}
+\citation{staeformer2023}
+\citation{testam2024}
+\citation{stssdl2025}
+\citation{guo2024onlinettast}
+\citation{unist2024}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Dynamic, Adaptive, and Long-Range Modeling.}{2}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Deviation-Aware and Robust Forecasting.}{3}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology}{3}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Overall Architecture}{3}{subsection.3.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Motivation for structured branch coordination.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:semantic-space}{{1}{3}{Motivation for structured branch coordination}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Problem Setup}{3}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Construction of the Aligned Historical Baseline}{3}{subsection.3.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Overview of BRIDGE-ST. The model decomposes each sample into current-state, historical-baseline, and residual branches, learns coordinated latent representations with shared and residual-specific encoders, regularizes the latent space through pairing, reconstruction, and orthogonality constraints, and uses a surprise-gated residual-aware dynamic graph decoder for multi-step forecasting.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:bridge-st-framework}{{2}{4}{Overview of BRIDGE-ST. The model decomposes each sample into current-state, historical-baseline, and residual branches, learns coordinated latent representations with shared and residual-specific encoders, regularizes the latent space through pairing, reconstruction, and orthogonality constraints, and uses a surprise-gated residual-aware dynamic graph decoder for multi-step forecasting}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Multi-Branch Encoding}{4}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Surprise-Gated Residual-Aware Decoding}{4}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.6}Cooperative Objectives}{5}{subsection.3.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Residual--History Pairing Loss.}{5}{section*.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Benchmark datasets and forecasting protocol.}}{6}{table.1}\protected@file@percent }
+\newlabel{tab:datasets}{{1}{6}{Benchmark datasets and forecasting protocol}{table.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Reconstruction and Orthogonality.}{6}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Overall Objective.}{6}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{6}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Datasets, Baselines, and Settings}{6}{subsection.4.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Forecasting performance on METR-LA, PEMS-BAY, PEMSD7(M), PEMS04, and PEMS08. Bold indicates the best result in each row and underlining indicates the second best.}}{7}{table.2}\protected@file@percent }
+\newlabel{tab:main-results}{{2}{7}{Forecasting performance on METR-LA, PEMS-BAY, PEMSD7(M), PEMS04, and PEMS08. Bold indicates the best result in each row and underlining indicates the second best}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Implementation Details}{7}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Main Results}{7}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Qualitative Representation Analysis}{7}{subsection.4.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces PCA visualization on METR-LA for the true current-state representation $\mathbf  {H}_t$ and the reconstruction $\hat  {\mathbf  {H}}_t$ obtained from $\mathbf  {H}_h$ and $\mathbf  {H}_r$. Short pairwise links indicate that historical and residual representations jointly recover the current state well.}}{8}{figure.3}\protected@file@percent }
+\newlabel{fig:ht-rec}{{3}{8}{PCA visualization on METR-LA for the true current-state representation $\mathbf {H}_t$ and the reconstruction $\hat {\mathbf {H}}_t$ obtained from $\mathbf {H}_h$ and $\mathbf {H}_r$. Short pairwise links indicate that historical and residual representations jointly recover the current state well}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces PCA visualization of projected historical and residual representations. Most paired samples remain locally aligned, indicating that the residual--history pairing loss establishes meaningful cross-branch correspondence rather than only global clustering.}}{8}{figure.4}\protected@file@percent }
+\newlabel{fig:z-pair-pca}{{4}{8}{PCA visualization of projected historical and residual representations. Most paired samples remain locally aligned, indicating that the residual--history pairing loss establishes meaningful cross-branch correspondence rather than only global clustering}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Histogram of true-pair retrieval ranks on METR-LA. Correct residual--history pairs are concentrated near the top of the ranking list, showing that the residual--history pairing loss improves discriminative pairing quality.}}{8}{figure.5}\protected@file@percent }
+\newlabel{fig:z-pair-rank}{{5}{8}{Histogram of true-pair retrieval ranks on METR-LA. Correct residual--history pairs are concentrated near the top of the ranking list, showing that the residual--history pairing loss improves discriminative pairing quality}{figure.5}{}}
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{agcrn2020}{{1}{2020}{{Bai et~al.}}{{Bai, Yao, Li, Wang, and Wang}}}
+\bibcite{stgode2021}{{2}{2021}{{Fang et~al.}}{{Fang, Long, Song, and Xie}}}
+\bibcite{stssdl2025}{{3}{2025}{{Gao et~al.}}{{Gao, Dong, Yong, Fukushima, Taura, and Jiang}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Relationship between residual magnitude, gate response, and gated residual strength. Gate activation increases with the deviation between the current observation and its historical baseline.}}{9}{figure.6}\protected@file@percent }
+\newlabel{fig:gate-left}{{6}{9}{Relationship between residual magnitude, gate response, and gated residual strength. Gate activation increases with the deviation between the current observation and its historical baseline}{figure.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Representative low-deviation and high-deviation cases. The decoder gives substantially stronger residual pass-through when the current traffic pattern departs more clearly from the aligned baseline.}}{9}{figure.7}\protected@file@percent }
+\newlabel{fig:gate-right}{{7}{9}{Representative low-deviation and high-deviation cases. The decoder gives substantially stronger residual pass-through when the current traffic pattern departs more clearly from the aligned baseline}{figure.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Conclusion}{9}{section.5}\protected@file@percent }
+\bibcite{guo2024onlinettast}{{4}{2024}{{Guo et~al.}}{{Guo, Jin, Li, Bai, and Zhang}}}
+\bibcite{astgcn2019}{{5}{2019}{{Guo et~al.}}{{Guo, Lin, Feng, Song, and Wan}}}
+\bibcite{pdformer2023}{{6}{2023}{{Jiang et~al.}}{{Jiang, Han, Zhao, and Wang}}}
+\bibcite{jiang2021dltraff}{{7}{2021}{{Jiang et~al.}}{{Jiang, Yin, Wang, Wang, Deng, Liu, Cai, Deng, Song, and Shibasaki}}}
+\bibcite{testam2024}{{8}{2024}{{Lee et~al.}}{{Lee, Jin, Park, Park, and Kim}}}
+\bibcite{dcrnn2018}{{9}{2018}{{Li et~al.}}{{Li, Yu, Shahabi, and Liu}}}
+\bibcite{staeformer2023}{{10}{2023}{{Liu et~al.}}{{Liu, Dong, Jiang, Deng, Deng, Chen, and Song}}}
+\bibcite{okutani1984kalman}{{11}{1984}{{Okutani and Stephanedes}}{{}}}
+\bibcite{vlahogianni2004traffic}{{12}{2004}{{Vlahogianni et~al.}}{{Vlahogianni, Golias, and Karlaftis}}}
+\bibcite{williams2003seasonalarima}{{13}{2003}{{Williams and Hoel}}{{}}}
+\bibcite{graphwavenet2019}{{14}{2019}{{Wu et~al.}}{{Wu, Pan, Long, Jiang, and Zhang}}}
+\bibcite{mtgnn2020}{{15}{2020}{{Wu et~al.}}{{Wu, Pan, Long, Jiang, Chang, and Zhang}}}
+\bibcite{stgcn2018}{{16}{2018}{{Yu et~al.}}{{Yu, Yin, and Zhu}}}
+\bibcite{unist2024}{{17}{2024}{{Yuan et~al.}}{{Yuan, Ding, Feng, Jin, and Li}}}
+\bibcite{gman2020}{{18}{2020}{{Zheng et~al.}}{{Zheng, Fan, Wang, and Qi}}}
+\gdef \@abspage@last{18}
